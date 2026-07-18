@@ -12,9 +12,16 @@ import java.util.List;
 public class PaperUtil {
 
     public static final boolean IS_PAPER = init();
+    public static final boolean IS_RELOCATED = isAdventureRelocated();
 
     private static boolean init() {
         return hasClass("com.destroystokyo.paper.PaperConfig") || hasClass("io.papermc.paper.configuration.Configuration");
+    }
+
+    private static boolean isAdventureRelocated() {
+        Class<Component> clazz = Component.class;
+        String packageName = clazz.getPackage() != null ? clazz.getPackage().getName() : "";
+        return !packageName.startsWith("net.kyori.adventure.text");
     }
 
     private static boolean hasClass(String className) {
@@ -29,7 +36,11 @@ public class PaperUtil {
     @SuppressWarnings("deprecation")
     public static void setDisplayName(ItemMeta meta, Component component) {
         if (IS_PAPER) {
-            meta.setDisplayNameComponent(BungeeComponentSerializer.get().serialize(component));
+            if (IS_RELOCATED) {
+                meta.setDisplayNameComponent(BungeeComponentSerializer.get().serialize(component));
+            } else {
+                meta.displayName(component);
+            }
         } else {
             meta.setDisplayName(new TextFormatter().toString(component));
         }
@@ -38,12 +49,16 @@ public class PaperUtil {
     @SuppressWarnings("deprecation")
     public static void setLore(ItemMeta meta, List<Component> components) {
         if (IS_PAPER) {
-            List<BaseComponent[]> bungee = new ArrayList<>();
-            BungeeComponentSerializer serializer = BungeeComponentSerializer.get();
-            for (Component component : components) {
-                bungee.add(serializer.serialize(component));
+            if (IS_RELOCATED) {
+                List<BaseComponent[]> bungee = new ArrayList<>();
+                BungeeComponentSerializer serializer = BungeeComponentSerializer.get();
+                for (Component component : components) {
+                    bungee.add(serializer.serialize(component));
+                }
+                meta.setLoreComponents(bungee);
+            } else {
+                meta.lore(components);
             }
-            meta.setLoreComponents(bungee);
         } else {
             List<String> text = new ArrayList<>();
             TextFormatter tf = new TextFormatter();
@@ -53,5 +68,4 @@ public class PaperUtil {
             meta.setLore(text);
         }
     }
-
 }

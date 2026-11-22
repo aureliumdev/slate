@@ -4,10 +4,14 @@ import dev.aurelium.slate.Slate;
 import dev.aurelium.slate.component.MenuComponent;
 import dev.aurelium.slate.context.ContextGroup;
 import dev.aurelium.slate.item.MenuItem;
+import dev.aurelium.slate.item.SingleItem;
 import dev.aurelium.slate.item.TemplateItem;
 import dev.aurelium.slate.item.active.ActiveItem;
+import dev.aurelium.slate.item.active.ActiveSingleItem;
+import dev.aurelium.slate.item.active.ActiveTemplateItem;
 import dev.aurelium.slate.position.PositionProvider;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NullUnmarked;
@@ -180,6 +184,24 @@ public class ActiveMenu {
      */
     public void reload() {
         menuInventory.init(menuInventory.getPlayer(), menuInventory.getContents());
+    }
+
+    public void replaceBaseItem(String itemName, ItemStack base) {
+        ActiveItem activeItem = menuInventory.getActiveItem(itemName);
+        if (activeItem == null) return;
+
+        if (activeItem instanceof ActiveSingleItem activeSingleItem) {
+            menuInventory.replaceSingleItem(activeSingleItem, base);
+        }
+    }
+
+    public void replaceBaseItem(String itemName, ItemStack base, Object context) {
+        ActiveItem activeItem = menuInventory.getActiveItem(itemName);
+        if (activeItem == null) return;
+
+        if (activeItem instanceof ActiveTemplateItem<?> activeTemplateItem) {
+            menuInventory.replaceTemplateItem(activeTemplateItem, base, context);
+        }
     }
 
     /**

@@ -201,6 +201,43 @@ public class MenuInventory implements InventoryProvider {
         itemStack = builtItem.modifier().modify(new ItemInfo(slate, player, activeMenu, itemStack));
         if (itemStack == null) return;
 
+        setSingleItemDisplayNameLore(item, builtItem, itemStack, variant, player);
+
+        List<SlotPos> positions = item.getPositions();
+        if (variant != null && variant.positions() != null) {
+            positions = variant.positions();
+        }
+
+        // Add item to inventory
+        addSingleItemToInventory(item, itemStack, positions, contents, player, builtItem);
+    }
+
+    public void replaceSingleItem(ActiveSingleItem activeItem, ItemStack baseItem) {
+        SingleItem item = activeItem.getItem();
+        ItemVariant variant = getItemVariant(item, activeMenu);
+
+        if (item.failsViewConditions(player, this)) {
+            return; // Don't show item
+        }
+
+        BuiltItem builtItem = slate.getBuiltMenu(menu.name()).getBackingItem(item.getName());
+
+        ItemStack itemStack = baseItem.clone();
+
+        replaceItemPlaceholders(itemStack);
+
+        setSingleItemDisplayNameLore(item, builtItem, itemStack, variant, player);
+
+        List<SlotPos> positions = item.getPositions();
+        if (variant != null && variant.positions() != null) {
+            positions = variant.positions();
+        }
+
+        // Add item to inventory
+        addSingleItemToInventory(item, itemStack, positions, contents, player, builtItem);
+    }
+
+    private void setSingleItemDisplayNameLore(SingleItem item, BuiltItem builtItem, ItemStack itemStack, @Nullable ItemVariant variant, Player player) {
         ItemMeta meta = itemStack.getItemMeta();
         if (meta != null) {
             String displayName = item.getDisplayName();
@@ -225,14 +262,6 @@ public class MenuInventory implements InventoryProvider {
             }
             itemStack.setItemMeta(meta);
         }
-
-        List<SlotPos> positions = item.getPositions();
-        if (variant != null && variant.positions() != null) {
-            positions = variant.positions();
-        }
-
-        // Add item to inventory
-        addSingleItemToInventory(item, itemStack, positions, contents, player, builtItem);
     }
 
     private <C> void addTemplateItem(ActiveTemplateItem<C> activeItem, InventoryContents contents, Player player) {
@@ -253,7 +282,33 @@ public class MenuInventory implements InventoryProvider {
                 continue;
             }
 
-            addContextItem(contents, player, context, item, builtTemplate, contexts);
+            addContextItem(contents, player, context, item, builtTemplate, contexts, null);
+        }
+    }
+
+    public <C> void replaceTemplateItem(ActiveTemplateItem<?> activeItem, ItemStack base, C context) {
+        TemplateItem<?> rawItem = activeItem.getItem();
+        if (!rawItem.getContextClass().isAssignableFrom(context.getClass())) {
+            return;
+        }
+        @SuppressWarnings("unchecked")
+        TemplateItem<C> item = (TemplateItem<C>) rawItem;
+        BuiltTemplate<C> builtTemplate = slate.getBuiltMenu(menu.name()).getTemplate(item.getName(), item.getContextClass());
+
+        if (item.failsViewConditions(player, this)) {
+            return; // Don't show item
+        }
+
+        Set<C> contexts;
+        Set<C> builtDefined = builtTemplate.definedContexts().get(new MenuInfo(slate, player, activeMenu));
+        contexts = Objects.requireNonNullElseGet(builtDefined, () -> item.getBaseItems().keySet());
+
+        if (contexts.contains(context)) {
+            if (item.failsContextViewConditions(context, player, this)) {
+                return;
+            }
+
+            addContextItem(contents, player, context, item, builtTemplate, contexts, base);
         }
     }
 
@@ -303,24 +358,32 @@ public class MenuInventory implements InventoryProvider {
         return fails;
     }
 
-    private <C> void addContextItem(InventoryContents contents, Player player, C context, TemplateItem<C> item, BuiltTemplate<C> builtTemplate, Set<C> contexts) {
+    private <C> void addContextItem(InventoryContents contents, Player player, C context, TemplateItem<C> item,
+            BuiltTemplate<C> builtTemplate, Set<C> contexts, @Nullable ItemStack baseItemOverride) {
         TemplateVariant<C> variant = getTemplateVariant(item, context, activeMenu);
-        ItemStack itemStack = item.getBaseItems().get(context); // Get a context-specific base item
-        if (itemStack == null) {
-            itemStack = item.getDefaultBaseItem(); // Otherwise use default base item
-        }
-        if (variant != null && variant.baseItem() != null) {
-            itemStack = variant.baseItem();
-        }
-        if (itemStack != null) {
-            itemStack = itemStack.clone();
-        }
-        // Handle initializeContext
-        builtTemplate.contextListener().handle(new TemplateInfo<>(slate, player, activeMenu, itemStack, context));
 
-        replaceItemPlaceholders(itemStack);
-        // Apply TemplateModifier of built template
-        itemStack = builtTemplate.modifier().modify(new TemplateInfo<>(slate, player, activeMenu, itemStack, context));
+        ItemStack itemStack;
+        if (baseItemOverride == null) {
+            itemStack = item.getBaseItems().get(context); // Get a context-specific base item
+            if (itemStack == null) {
+                itemStack = item.getDefaultBaseItem(); // Otherwise use default base item
+            }
+            if (variant != null && variant.baseItem() != null) {
+                itemStack = variant.baseItem();
+            }
+            if (itemStack != null) {
+                itemStack = itemStack.clone();
+            }
+            // Handle initializeContext
+            builtTemplate.contextListener().handle(new TemplateInfo<>(slate, player, activeMenu, itemStack, context));
+
+            replaceItemPlaceholders(itemStack);
+            // Apply TemplateModifier of built template
+            itemStack = builtTemplate.modifier().modify(new TemplateInfo<>(slate, player, activeMenu, itemStack, context));
+        } else {
+            itemStack = baseItemOverride.clone();
+            replaceItemPlaceholders(itemStack);
+        }
 
         if (itemStack == null) return;
 
@@ -402,7 +465,7 @@ public class MenuInventory implements InventoryProvider {
     /**
      * Adds the menu item itself to the inventory menu and registers click listeners, both listeners and actions
      */
-    private void addSingleItemToInventory(SingleItem singleItem, ItemStack itemStack, List<SlotPos> positions, InventoryContents contents, Player player, BuiltItem builtItem) {
+    public void addSingleItemToInventory(SingleItem singleItem, ItemStack itemStack, List<SlotPos> positions, InventoryContents contents, Player player, BuiltItem builtItem) {
         for (SlotPos pos : positions) { // Set item for each position
             contents.set(pos, ClickableItem.from(itemStack, c -> {
                 if (!(c.getEvent() instanceof InventoryClickEvent event)) return;
@@ -420,18 +483,18 @@ public class MenuInventory implements InventoryProvider {
 
     private <C> void addTemplateItemToInventory(TemplateItem<C> templateItem, ItemStack itemStack, List<SlotPos> positions, InventoryContents contents, Player player, BuiltTemplate<C> builtTemplate, C context) {
         for (SlotPos pos : positions) {
-        contents.set(pos, ClickableItem.from(itemStack, c -> {
-            if (!(c.getEvent() instanceof InventoryClickEvent event)) return;
+            contents.set(pos, ClickableItem.from(itemStack, c -> {
+                if (!(c.getEvent() instanceof InventoryClickEvent event)) return;
 
-            if (isOnCooldown(templateItem)) return;
-            if (failsClickConditions(templateItem, player, event)) return;
-            if (failsContextClickConditions(context, templateItem, player, event)) return;
+                if (isOnCooldown(templateItem)) return;
+                if (failsClickConditions(templateItem, player, event)) return;
+                if (failsContextClickConditions(context, templateItem, player, event)) return;
 
-            // Run coded click functionality
-            builtTemplate.handleClick(getClickTriggers(event.getClick()), new TemplateClick<>(slate, player, event, c.getItem(), pos, activeMenu, context));
+                // Run coded click functionality
+                builtTemplate.handleClick(getClickTriggers(event.getClick()), new TemplateClick<>(slate, player, event, c.getItem(), pos, activeMenu, context));
 
-            executeClickActions(templateItem, player, contents, c, context); // Run custom click actions
-        }));
+                executeClickActions(templateItem, player, contents, c, context); // Run custom click actions
+            }));
         }
     }
 

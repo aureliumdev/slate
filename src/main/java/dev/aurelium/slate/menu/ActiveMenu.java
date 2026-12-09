@@ -195,12 +195,30 @@ public class ActiveMenu {
         }
     }
 
+    public void reloadItem(String itemName) {
+        ActiveItem activeItem = menuInventory.getActiveItem(itemName);
+        if (activeItem == null) return;
+
+        if (activeItem instanceof ActiveSingleItem activeSingleItem) {
+            menuInventory.addSingleItem(activeSingleItem, menuInventory.getContents(), menuInventory.getPlayer());
+        }
+    }
+
     public void replaceBaseItem(String itemName, ItemStack base, Object context) {
         ActiveItem activeItem = menuInventory.getActiveItem(itemName);
         if (activeItem == null) return;
 
         if (activeItem instanceof ActiveTemplateItem<?> activeTemplateItem) {
             menuInventory.replaceTemplateItem(activeTemplateItem, base, context);
+        }
+    }
+
+    public void reloadTemplate(String templateName) {
+        ActiveItem activeItem = menuInventory.getActiveItem(templateName);
+        if (activeItem == null) return;
+
+        if (activeItem instanceof ActiveTemplateItem<?> activeTemplateItem) {
+            menuInventory.addTemplateItem(activeTemplateItem, menuInventory.getContents(), menuInventory.getPlayer());
         }
     }
 

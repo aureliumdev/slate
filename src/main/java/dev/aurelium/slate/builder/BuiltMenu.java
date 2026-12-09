@@ -2,6 +2,7 @@ package dev.aurelium.slate.builder;
 
 import dev.aurelium.slate.Slate;
 import dev.aurelium.slate.info.PlaceholderInfo;
+import dev.aurelium.slate.inv.content.SlotPos;
 import dev.aurelium.slate.item.provider.PlaceholderData;
 import dev.aurelium.slate.item.provider.PlaceholderType;
 import dev.aurelium.slate.menu.ActiveMenu;
@@ -12,8 +13,10 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
 
 public record BuiltMenu(
         Map<String, BuiltItem> items,
@@ -27,12 +30,13 @@ public record BuiltMenu(
         ItemModifier fillItem,
         MenuListener openListener,
         MenuListener updateListener,
-        Map<String, Object> defaultOptions
+        Map<String, Object> defaultOptions,
+        Set<SlotPos> editableSlots
 ) {
 
     public static BuiltMenu createEmpty() {
         return new BuiltMenu(new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>(), p -> null, m -> 1,
-                m -> new HashMap<>(), i -> null, m -> {}, m -> {}, new HashMap<>());
+                m -> new HashMap<>(), i -> null, m -> {}, m -> {}, new HashMap<>(), new HashSet<>());
     }
 
     // Also gets items in name(1) format

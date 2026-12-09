@@ -61,6 +61,10 @@ public class SlotPos {
     public int getRow() { return row; }
     public int getColumn() { return column; }
 
+    public int getIndex() {
+        return row * 9 + column;
+    }
+
     public static SlotPos of(int row, int column) {
         return new SlotPos(row, column);
     }

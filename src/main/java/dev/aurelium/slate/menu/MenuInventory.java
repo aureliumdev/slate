@@ -129,6 +129,9 @@ public class MenuInventory implements InventoryProvider {
     @Override
     public void init(Player player, InventoryContents contents) {
         this.contents = contents;
+        for (SlotPos editableSlot : builtMenu.editableSlots()) {
+            this.contents.setEditable(editableSlot, true);
+        }
         // Add active items
         for (MenuItem menuItem : menu.items().values()) {
             ActiveItem activeItem = activeItems.get(menuItem.getName());
@@ -180,7 +183,7 @@ public class MenuInventory implements InventoryProvider {
         menu.executeActions(MenuTrigger.CLOSE, player, this);
     }
 
-    private void addSingleItem(ActiveSingleItem activeItem, InventoryContents contents, Player player) {
+    public void addSingleItem(ActiveSingleItem activeItem, InventoryContents contents, Player player) {
         SingleItem item = activeItem.getItem();
         ItemVariant variant = getItemVariant(item, activeMenu);
 
@@ -264,7 +267,7 @@ public class MenuInventory implements InventoryProvider {
         }
     }
 
-    private <C> void addTemplateItem(ActiveTemplateItem<C> activeItem, InventoryContents contents, Player player) {
+    public <C> void addTemplateItem(ActiveTemplateItem<C> activeItem, InventoryContents contents, Player player) {
         TemplateItem<C> item = activeItem.getItem();
         BuiltTemplate<C> builtTemplate = slate.getBuiltMenu(menu.name()).getTemplate(item.getName(), item.getContextClass());
 

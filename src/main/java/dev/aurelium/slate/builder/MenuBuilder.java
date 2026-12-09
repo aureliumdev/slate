@@ -1,11 +1,15 @@
 package dev.aurelium.slate.builder;
 
 import dev.aurelium.slate.function.*;
+import dev.aurelium.slate.inv.content.SlotPos;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -27,6 +31,7 @@ public class MenuBuilder {
     private MenuListener openListener = m -> {};
     private MenuListener updateListener = m -> {};
     private Map<String, Object> defaultOptions = new HashMap<>();
+    private final Set<SlotPos> editableSlots = new HashSet<>();
 
     private MenuBuilder() {
 
@@ -261,6 +266,11 @@ public class MenuBuilder {
         return this;
     }
 
+    public MenuBuilder editableSlots(SlotPos... slots) {
+        Collections.addAll(editableSlots, slots);
+        return this;
+    }
+
     public BuiltMenu build() {
         Map<String, BuiltItem> items = new HashMap<>();
         for (Entry<String, ItemBuilder> entry : itemBuilders.entrySet()) {
@@ -275,7 +285,7 @@ public class MenuBuilder {
             components.put(entry.getKey(), entry.getValue().build());
         }
         return new BuiltMenu(items, templates, components, pageReplacers, titleReplacers, titleAnyReplacer, pageProvider, propertyProvider,
-                fillItem, openListener, updateListener, defaultOptions);
+                fillItem, openListener, updateListener, defaultOptions, editableSlots);
     }
 
 }

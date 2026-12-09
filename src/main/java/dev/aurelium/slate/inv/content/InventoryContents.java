@@ -984,8 +984,13 @@ public interface InventoryContents {
 
             Inventory topInventory = InventoryUtil.getTopInventory(currentPlayer);
             if (topInventory != null) {
-                ItemStack protectedItem = ItemProtection.addProtection(item.clone());
-                topInventory.setItem(inv.getColumns() * row + column, protectedItem);
+                ItemStack toAdd;
+                if (isEditable(SlotPos.of(row, column))) {
+                    toAdd = item;
+                } else {
+                    toAdd = ItemProtection.addProtection(item.clone());
+                }
+                topInventory.setItem(inv.getColumns() * row + column, toAdd);
             }
         }
 

@@ -25,6 +25,7 @@ import dev.aurelium.slate.scheduler.Scheduler;
 import dev.aurelium.slate.scheduler.WrappedTask;
 import dev.aurelium.slate.util.InventoryUtil;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -33,8 +34,11 @@ import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -165,7 +169,45 @@ public class InventoryManager {
             // Restrict putting items from the bottom inventory into the top inventory
             Inventory clickedInventory = e.getClickedInventory();
             if (clickedInventory == InventoryUtil.getBottomInventory(p)) {
-                if (e.getAction() == InventoryAction.COLLECT_TO_CURSOR || e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
+                if (e.getAction() == InventoryAction.COLLECT_TO_CURSOR) {
+                    e.setCancelled(true);
+                    return;
+                }
+
+                if (e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
+                    Inventory topInventory = InventoryUtil.getTopInventory(p);
+                    InventoryContents invContents = contents.get(p.getUniqueId());
+
+                    if (topInventory != null) {
+                        @Nullable ItemStack @NotNull [] topInventoryContents = topInventory.getContents();
+                        int remaining = e.getCurrentItem() != null ? e.getCurrentItem().getAmount() : 0;
+                        for (int i = 0; i < topInventoryContents.length; i++) {
+                            SlotPos pos = SlotPos.of(i / 9, i % 9);
+
+                            ItemStack inMenu = topInventoryContents[i];
+                            if (inMenu == null || inMenu.getType() == Material.AIR) {
+                                if (invContents.isEditable(pos)) {
+                                    // Don't cancel, can fully succeed
+                                    return;
+                                }
+                            }
+
+                            if (inMenu != null && inMenu.isSimilar(e.getCurrentItem())) {
+                                if (!invContents.isEditable(pos)) {
+                                    // Immediately cancel
+                                    break;
+                                }
+
+                                int available = inMenu.getMaxStackSize() - inMenu.getAmount();
+                                remaining -= available;
+
+                                if (remaining <= 0) {
+                                    // Can fully fit in editable slots, don't cancel
+                                    return;
+                                }
+                            }
+                        }
+                    }
                     e.setCancelled(true);
                     return;
                 }
@@ -177,8 +219,6 @@ public class InventoryManager {
             }
 
             if (clickedInventory == InventoryUtil.getTopInventory(p)) {
-                e.setCancelled(true);
-
                 int row = e.getSlot() / 9;
                 int column = e.getSlot() % 9;
 

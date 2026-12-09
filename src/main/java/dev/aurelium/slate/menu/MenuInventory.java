@@ -469,6 +469,7 @@ public class MenuInventory implements InventoryProvider {
      * Adds the menu item itself to the inventory menu and registers click listeners, both listeners and actions
      */
     public void addSingleItemToInventory(SingleItem singleItem, ItemStack itemStack, List<SlotPos> positions, InventoryContents contents, Player player, BuiltItem builtItem) {
+        PaperUtil.disableSplitLinesTooltip(itemStack);
         for (SlotPos pos : positions) { // Set item for each position
             contents.set(pos, ClickableItem.from(itemStack, c -> {
                 if (!(c.getEvent() instanceof InventoryClickEvent event)) return;
@@ -485,6 +486,7 @@ public class MenuInventory implements InventoryProvider {
     }
 
     private <C> void addTemplateItemToInventory(TemplateItem<C> templateItem, ItemStack itemStack, List<SlotPos> positions, InventoryContents contents, Player player, BuiltTemplate<C> builtTemplate, C context) {
+        PaperUtil.disableSplitLinesTooltip(itemStack);
         for (SlotPos pos : positions) {
             contents.set(pos, ClickableItem.from(itemStack, c -> {
                 if (!(c.getEvent() instanceof InventoryClickEvent event)) return;

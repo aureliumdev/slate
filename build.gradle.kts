@@ -15,7 +15,7 @@ java {
     withJavadocJar()
     withSourcesJar()
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
 }
 
@@ -34,7 +34,7 @@ dependencies {
     api("org.spongepowered:configurate-yaml:4.2.0")
     api("net.kyori:adventure-text-minimessage:5.2.0")
     api("net.kyori:adventure-platform-bukkit:4.4.1")
-    compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:26.4.build.53-alpha")
     compileOnly("me.clip:placeholderapi:2.11.6")
     compileOnly("com.mojang:authlib:1.5.25")
     testImplementation("org.junit.jupiter:junit-jupiter-api:5.10.2")
@@ -43,6 +43,12 @@ dependencies {
 
 configurations.all {
     exclude("org.yaml", "snakeyaml")
+}
+
+configurations.compileClasspath {
+    attributes {
+        attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
+    }
 }
 
 tasks {
@@ -69,6 +75,7 @@ tasks {
 
     withType<JavaCompile> {
         options.encoding = "UTF-8"
+        options.release = 21
     }
 
     test {

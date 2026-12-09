@@ -1,9 +1,13 @@
 package dev.aurelium.slate.util;
 
 import dev.aurelium.slate.text.TextFormatter;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.TooltipDisplay;
+import io.papermc.paper.datacomponent.item.TooltipDisplay.Builder;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.bungeecord.BungeeComponentSerializer;
 import net.md_5.bungee.api.chat.BaseComponent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
@@ -66,6 +70,19 @@ public class PaperUtil {
                 text.add(tf.toString(component));
             }
             meta.setLore(text);
+        }
+    }
+
+    public static void disableSplitLinesTooltip(ItemStack item) {
+        if (IS_PAPER && VersionUtil.isAtLeastVersion(26, 4)) {
+            TooltipDisplay existing = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+            Builder builder = TooltipDisplay.tooltipDisplay();
+            if (existing != null) {
+                builder.hiddenComponents(existing.hiddenComponents());
+                builder.hideTooltip(existing.hideTooltip());
+            }
+            builder.splitLines(false);
+            item.setData(DataComponentTypes.TOOLTIP_DISPLAY, builder.build());
         }
     }
 }
